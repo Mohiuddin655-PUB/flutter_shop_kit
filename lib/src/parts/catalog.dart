@@ -15,7 +15,7 @@ import '../models/pass_terms.dart';
 /// sale runs, by the server's clock, as the rules charge. Before the first copy, every item is sold and the passes are
 /// the app's [fallbackPasses]. Told when the copy changes, and when a sale starts or ends.
 class Catalog extends ChangeNotifier {
-  Catalog(this._source, this._now, {Map<String, Object?> fallbackPasses = const {}}) : _fallback = fallbackPasses {
+  Catalog(this._source, this._now, {Map<String, Object?> fallbackPasses = const {}, this.currencies = const []}) : _fallback = fallbackPasses {
     _set(_source.cached());
     _source.versionChanges.addListener(ask);
     // A sleeping phone holds its timer back: back from the background, prices are worked out again and it is set anew.
@@ -29,6 +29,9 @@ class Catalog extends ChangeNotifier {
   /// The server's time now.
   final DateTime Function() _now;
   final Map<String, Object?> _fallback;
+
+  /// The app's currencies besides points, whose prices a pass may name.
+  final List<String> currencies;
   late final AppLifecycleListener _resume;
 
   Map<String, Object?>? _config;
@@ -59,6 +62,9 @@ class Catalog extends ChangeNotifier {
   /// null when it isn't sold.
   Offer? passOffer(String id) => _passes[id]?.offer;
 
+  /// Pass [id]'s price in [currency] (one of [currencies]); null when it isn't sold, or not for that currency.
+  int? passPriceIn(String id, String currency) => _passes[id]?.prices[currency];
+
   /// The bundles sold, by id.
   Iterable<String> get bundleIds => _bundles.keys;
 
@@ -88,8 +94,9 @@ class Catalog extends ChangeNotifier {
     _config = config;
     _version = version is int ? version : null;
     _offers = items is Map ? {for (final MapEntry(:key, :value) in items.entries) '$key': ?Offer.from(value)} : null;
-    final passes = _byId(config?[CatalogKeys.passes], CatalogPass.from);
-    _passes = passes.isEmpty ? _byId(_fallback, CatalogPass.from) : passes;
+    CatalogPass? pass(Object? source) => CatalogPass.from(source, currencies: currencies);
+    final passes = _byId(config?[CatalogKeys.passes], pass);
+    _passes = passes.isEmpty ? _byId(_fallback, pass) : passes;
     _bundles = _byId(config?[CatalogKeys.bundles], CatalogBundle.from);
     _schedule();
   }

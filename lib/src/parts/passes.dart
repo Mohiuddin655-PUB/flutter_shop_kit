@@ -99,15 +99,17 @@ class Passes extends ChangeNotifier {
   }
 
   /// Pass [id] on [terms], offline too, as its type sells it; nothing is taken when it is held already. One the rules
-  /// refuse is its [refusal]; past the pass's buying limit, [SpendResult.overLimit].
-  Future<SpendResult> buy(String id, PassTerms terms) async {
+  /// refuse is its [refusal]; past the pass's buying limit, [SpendResult.overLimit]. In [currency] (one of the wallet's
+  /// currencies), it costs [price] of it instead (the catalog's `passPriceIn`).
+  Future<SpendResult> buy(String id, PassTerms terms, {String? currency, int? price}) async {
+    if (currency != null && (price == null || price <= 0)) return SpendResult.failed;
     final refused = refusal(id, terms);
     if (refused != null) return refused;
     final change = grant(id, terms);
     if (change == null) return SpendResult.done;
     final counted = countBuy(_delegate, _doc.data, WalletKeys.passBuys, id, terms.limit, _now());
     if (counted == null) return SpendResult.overLimit;
-    return _balance.spend(terms.price, {...change, ...counted}, reason: LastWriteKeys.passBought, ref: id);
+    return _balance.spend(price ?? terms.price, {...change, ...counted}, reason: LastWriteKeys.passBought, ref: id, currency: currency);
   }
 
   /// One use of pass [id] (a counter, a limited pass while it runs, a daily pass within today's count), offline too;

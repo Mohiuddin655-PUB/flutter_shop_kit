@@ -23,6 +23,12 @@ abstract final class LedgerKeys {
   /// The balance's change: negative for a debit.
   static const amount = 'amount';
 
+  /// The currency it moved, when not the main one (`points`): missing for points, so older entries stay points.
+  static const currency = 'currency';
+
+  /// What an exchange gave in the other currency (the entry itself is the points it took).
+  static const gave = 'gave';
+
   /// The server's time it was written.
   static const at = 'at';
 

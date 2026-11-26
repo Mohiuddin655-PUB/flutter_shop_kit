@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../keys/wallet_keys.dart';
 import 'delegates/catalog_delegate.dart';
 import 'delegates/error_reporter.dart';
 import 'delegates/wallet_delegate.dart';
@@ -32,6 +33,8 @@ abstract final class ShopKit {
   /// is given). Before the catalog has a copy, [fallbackPasses] (the catalog's `passes`, as the admin writes them) are
   /// sold. [ledger] says whether each spend is recorded in the ledger now, and [history] whether it is read (a history
   /// screen): both asked at each use, so the app can turn them on and off (say by version); both on when not given.
+  /// [currencies] are the app's currencies besides points (such as `sparks`): each a balance on the wallet, a price on a
+  /// pass, and bought with points ([Wallet.exchange]).
   static void setup({
     required WalletDelegate walletDelegate,
     DateTime Function()? now,
@@ -41,9 +44,11 @@ abstract final class ShopKit {
     Duration writeWait = const Duration(seconds: 10),
     bool Function()? ledger,
     bool Function()? history,
+    List<String> currencies = const [],
   }) {
     if (_parts != null) throw StateError('ShopKit.setup was called already.');
-    _parts = _Parts(walletDelegate, now ?? _phoneNow, catalogDelegate, onError, fallbackPasses, writeWait, ledger ?? _on, history ?? _on);
+    if (currencies.contains(WalletKeys.points)) throw ArgumentError.value(currencies, 'currencies', 'points is the main currency');
+    _parts = _Parts(walletDelegate, now ?? _phoneNow, catalogDelegate, onError, fallbackPasses, writeWait, ledger ?? _on, history ?? _on, currencies);
   }
 
   static Wallet get wallet => _p.wallet;
@@ -87,10 +92,11 @@ class _Parts {
     Duration wait,
     bool Function() ledgerOn,
     bool Function() historyOn,
+    List<String> currencies,
   ) : doc = WalletDoc(delegate, onError) {
     final writer = WalletWriter(delegate, onError, wait: wait);
-    catalog = Catalog(source, now, fallbackPasses: fallback);
-    wallet = Wallet(doc, writer, delegate, ledgerOn);
+    catalog = Catalog(source, now, fallbackPasses: fallback, currencies: currencies);
+    wallet = Wallet(doc, writer, delegate, ledgerOn, currencies: currencies);
     inventory = Inventory(doc, wallet, delegate);
     passes = Passes(doc, wallet, writer, delegate, now);
     bundles = Bundles(doc, wallet, inventory, passes, catalog, delegate, now);

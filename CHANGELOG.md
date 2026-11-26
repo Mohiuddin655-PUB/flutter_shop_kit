@@ -1,3 +1,13 @@
+## 0.10.0
+
+- **More than one currency**: `ShopKit.setup(currencies: [...])` names currencies besides points, each its own balance
+  on the wallet (`{currency: {amount}}`). `ShopKit.wallet.amountOf(currency)`; `spend(..., currency:)`;
+  `ShopKit.wallet.exchange(currency, points, gives)` turns points into one, one way, in one write (kind
+  `<currency>Bought`, with `gave` on its ledger entry); `ShopKit.catalog.passPriceIn(id, currency)` reads a pass's
+  price in it (its currency's key on the pass); `ShopKit.passes.buy(id, terms, currency:, price:)` buys with it (kind
+  `passBought<Currency>`). Ledger entries, refusals and spends on their way carry their `currency` (null for points).
+- Nothing changes for an app that names no currencies. The rules template still covers points only.
+
 ## 0.9.1
 
 - **A pass's and a bundle's offer**: `ShopKit.catalog.passOffer(id)` and `bundleOffer(id)` give the price and sale, as

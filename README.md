@@ -241,6 +241,25 @@ Copy `rules/firestore.rules` into your rules and change the paths marked `CHANGE
 
 Call `grantPack` and `refundPack` from your store webhook: see [Server side](#server-side-packs-and-refunds).
 
+## More than one currency
+
+Points are the main currency. Name the others at setup, and each gets its own balance on the wallet (`{currency:
+{amount}}`, as `points`):
+
+```dart
+ShopKit.setup(..., currencies: ['sparks']);
+
+ShopKit.wallet.amountOf('sparks');                          // its balance, live
+ShopKit.catalog.passPriceIn('filters', 'sparks');           // the pass's `sparks` price in the catalog; null if none
+ShopKit.passes.buy('filters', terms, currency: 'sparks', price: 200);
+ShopKit.wallet.exchange('sparks', 100, 200);                // 100 points into 200 Sparks, one way
+```
+
+A spend in another currency writes `lastWrite.kind` with the currency after it (`passBoughtSparks`), and its ledger
+entry says `currency: 'sparks'` (missing means points, so older entries stay points). An exchange is a points debit of
+kind `sparksBought`, ref the points, with `gave` (the Sparks). The rate and amounts are yours (your catalog's); your
+rules check them. `rules/firestore.rules` covers points only: add a check per currency in your own rules.
+
 ## Offline, and after the app was closed
 
 ![How flutter_shop_kit caches](https://raw.githubusercontent.com/Mohiuddin655-PUB/flutter_shop_kit/main/doc/images/caching.png)

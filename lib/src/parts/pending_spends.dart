@@ -2,8 +2,9 @@ import 'dart:convert' show jsonDecode, jsonEncode;
 
 import '../delegates/wallet_delegate.dart';
 
-/// A spend still on its way to the server: its ledger entry's [id], what it was for and its [price].
-typedef PendingSpend = ({String id, String reason, String ref, int price});
+/// A spend still on its way to the server: its ledger entry's [id], what it was for, its [price] and [currency] (null
+/// for points).
+typedef PendingSpend = ({String id, String reason, String ref, int price, String? currency});
 
 /// The spends taken on this phone that the server hasn't answered yet, kept on the phone (by the delegate) so a spend
 /// the server refuses after the app was closed is still told: at the next start, once the phone's queue has reached
@@ -14,7 +15,7 @@ class PendingSpends {
   final WalletDelegate _delegate;
 
   static const _name = 'pending';
-  final void Function(String reason, String ref, int price) _refused;
+  final void Function(String reason, String ref, int price, String? currency) _refused;
 
   /// One change of the phone's copy at a time.
   Future<void> _turn = Future.value();
@@ -32,7 +33,13 @@ class PendingSpends {
         if (list is List)
           for (final e in list)
             if (e is Map && e['id'] is String && e['reason'] is String && e['ref'] is String && e['price'] is int)
-              (id: e['id'] as String, reason: e['reason'] as String, ref: e['ref'] as String, price: e['price'] as int),
+              (
+                id: e['id'] as String,
+                reason: e['reason'] as String,
+                ref: e['ref'] as String,
+                price: e['price'] as int,
+                currency: e['currency'] is String ? e['currency'] as String : null,
+              ),
       ];
     } catch (_) {
       return const [];
@@ -45,7 +52,7 @@ class PendingSpends {
     list.isEmpty
         ? null
         : jsonEncode([
-            for (final p in list) {'id': p.id, 'reason': p.reason, 'ref': p.ref, 'price': p.price},
+            for (final p in list) {'id': p.id, 'reason': p.reason, 'ref': p.ref, 'price': p.price, 'currency': ?p.currency},
           ]),
   );
 
@@ -69,7 +76,7 @@ class PendingSpends {
       if (taken == null) continue;
       final still = await _serial(() => _load(uid));
       if (!still.any((p) => p.id == spend.id)) continue;
-      if (!taken) _refused(spend.reason, spend.ref, spend.price);
+      if (!taken) _refused(spend.reason, spend.ref, spend.price, spend.currency);
       await remove(uid, spend.id);
     }
   }

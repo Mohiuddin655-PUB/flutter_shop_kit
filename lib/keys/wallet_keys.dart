@@ -10,6 +10,10 @@ abstract final class WalletKeys {
   /// [amount] inside [points], as a field path for an update.
   static const pointsAmount = '$points.$amount';
 
+  /// [amount] of another currency the app names (`ShopKit.setup`'s `currencies`), kept as `points` is (`{amount}`), as a
+  /// field path for an update.
+  static String amountOf(String currency) => '$currency.$amount';
+
   /// The items owned, by id.
   static const items = 'items';
 
